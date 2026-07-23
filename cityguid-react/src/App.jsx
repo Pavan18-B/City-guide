@@ -213,11 +213,67 @@ export default function App() {
     }
   })
 
+  // Auth State
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('mg_user') || 'null')
+    } catch {
+      return null
+    }
+  })
+  const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [authMode, setAuthMode] = useState('login') // 'login' or 'signup'
+  const [authForm, setAuthForm] = useState({ name: '', identifier: '', password: '', confirmPassword: '' })
+  const [authError, setAuthError] = useState('')
+
+  // Sync Auth User
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem('mg_user', JSON.stringify(currentUser))
+    } else {
+      localStorage.removeItem('mg_user')
+    }
+  }, [currentUser])
+
   // Sync Theme
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem('mg_theme', theme)
   }, [theme])
+
+  // Auth Handlers
+  const handleAuthSubmit = (e) => {
+    e.preventDefault()
+    setAuthError('')
+
+    if (!authForm.identifier.trim() || !authForm.password.trim()) {
+      setAuthError('Please enter your email or phone number and password.')
+      return
+    }
+
+    if (authMode === 'signup') {
+      if (!authForm.name.trim()) {
+        setAuthError('Please enter your full name.')
+        return
+      }
+      if (authForm.password !== authForm.confirmPassword) {
+        setAuthError('Passwords do not match.')
+        return
+      }
+    }
+
+    const loggedUser = {
+      name: authMode === 'signup' ? authForm.name.trim() : (authForm.identifier.split('@')[0] || authForm.identifier),
+      identifier: authForm.identifier.trim()
+    }
+    setCurrentUser(loggedUser)
+    setAuthModalOpen(false)
+    setAuthForm({ name: '', identifier: '', password: '', confirmPassword: '' })
+  }
+
+  const handleLogout = () => {
+    setCurrentUser(null)
+  }
 
   // Sync Saved Places
   useEffect(() => {
@@ -377,6 +433,30 @@ export default function App() {
 
           {/* Header Action Buttons */}
           <div className="header-actions">
+            {/* User Login / Profile Badge */}
+            {currentUser ? (
+              <div className="user-profile-badge">
+                <i className="fa-solid fa-circle-user" style={{ color: 'var(--accent-cyan)' }}></i>
+                <span>Hi, {currentUser.name}</span>
+                <button
+                  onClick={handleLogout}
+                  title="Sign Out"
+                  style={{ color: 'var(--accent-rose)', marginLeft: '4px' }}
+                >
+                  <i className="fa-solid fa-right-from-bracket"></i>
+                </button>
+              </div>
+            ) : (
+              <button
+                className="action-btn-primary"
+                style={{ padding: '8px 18px', fontSize: '0.85rem' }}
+                onClick={() => { setAuthMode('login'); setAuthError(''); setAuthModalOpen(true); }}
+              >
+                <i className="fa-solid fa-right-to-bracket"></i>
+                <span>Log In</span>
+              </button>
+            )}
+
             {/* Theme Toggle */}
             <button
               className="icon-btn"
@@ -943,6 +1023,115 @@ export default function App() {
                 ))}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- Login & Create Account Modal (Home Background Styled) --- */}
+      {authModalOpen && (
+        <div className="modal-overlay" onClick={() => setAuthModalOpen(false)}>
+          <div className="auth-modal-card" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close-btn" onClick={() => setAuthModalOpen(false)}>
+              <i className="fa-solid fa-xmark"></i>
+            </button>
+
+            <div className="auth-header">
+              <div className="brand-icon" style={{ margin: '0 auto 12px', width: '44px', height: '44px' }}>
+                <i className="fa-solid fa-city"></i>
+              </div>
+              <h2>{authMode === 'login' ? 'Welcome Back' : 'Create Account'}</h2>
+              <p>{authMode === 'login' ? 'Sign in to save places & post reviews' : 'Join Madanapalle Guide today'}</p>
+            </div>
+
+            {/* Auth Mode Toggle Tabs */}
+            <div className="auth-tabs">
+              <button
+                className={`auth-tab-btn ${authMode === 'login' ? 'active' : ''}`}
+                onClick={() => { setAuthMode('login'); setAuthError(''); }}
+              >
+                Log In
+              </button>
+              <button
+                className={`auth-tab-btn ${authMode === 'signup' ? 'active' : ''}`}
+                onClick={() => { setAuthMode('signup'); setAuthError(''); }}
+              >
+                Create Account
+              </button>
+            </div>
+
+            {authError && (
+              <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-sm)', background: 'rgba(225, 29, 72, 0.15)', border: '1px solid var(--accent-rose)', color: 'var(--accent-rose)', fontSize: '0.85rem', marginBottom: '16px', fontWeight: 600 }}>
+                <i className="fa-solid fa-triangle-exclamation" style={{ marginRight: '6px' }}></i>
+                {authError}
+              </div>
+            )}
+
+            <form className="auth-form" onSubmit={handleAuthSubmit}>
+              {authMode === 'signup' && (
+                <div className="auth-input-group">
+                  <label><i className="fa-solid fa-user"></i> Full Name</label>
+                  <div className="auth-input-wrapper">
+                    <i className="fa-solid fa-id-card"></i>
+                    <input
+                      type="text"
+                      placeholder="e.g. Pavankumar"
+                      value={authForm.name}
+                      onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="auth-input-group">
+                <label><i className="fa-solid fa-mobile-screen-button"></i> Email or Phone Number</label>
+                <div className="auth-input-wrapper">
+                  <i className="fa-solid fa-at"></i>
+                  <input
+                    type="text"
+                    placeholder="name@example.com or +91 9876543210"
+                    value={authForm.identifier}
+                    onChange={(e) => setAuthForm({ ...authForm, identifier: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="auth-input-group">
+                <label><i className="fa-solid fa-lock"></i> Password</label>
+                <div className="auth-input-wrapper">
+                  <i className="fa-solid fa-key"></i>
+                  <input
+                    type="password"
+                    placeholder="••••••••"
+                    value={authForm.password}
+                    onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              {authMode === 'signup' && (
+                <div className="auth-input-group">
+                  <label><i className="fa-solid fa-shield"></i> Confirm Password</label>
+                  <div className="auth-input-wrapper">
+                    <i className="fa-solid fa-check-double"></i>
+                    <input
+                      type="password"
+                      placeholder="••••••••"
+                      value={authForm.confirmPassword}
+                      onChange={(e) => setAuthForm({ ...authForm, confirmPassword: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button type="submit" className="auth-submit-btn">
+                <span>{authMode === 'login' ? 'Sign In' : 'Create Account'}</span>
+                <i className="fa-solid fa-arrow-right"></i>
+              </button>
+            </form>
           </div>
         </div>
       )}
