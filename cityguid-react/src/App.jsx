@@ -1,103 +1,966 @@
-import { useEffect, useMemo, useState } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import './styles.css'
+import { fetchPlacesAPI, fetchEmergencyAPI, submitReviewAPI } from './api'
 
-const places = {
+// Fallback Master Dataset for Madanapalle City Guide
+const FALLBACK_PLACES = {
   malls: [
-    { name: 'Chandana Shopping Mall', info: 'Fashion, clothes for children to adults', rating: '4.5', img: 'https://chandanashoppingmall.com/wp-content/uploads/2025/01/Chandana-Shopping-Mall-Final-logo-1.png', address: 'Near RTC Bus Stand, Madanapalle', timings: '10:00 AM - 9:00 PM', contact: '+91 98765 43210', reviews: 'Trendy fashion, family shopping, food court', map: 'https://maps.app.goo.gl/z2LFYQ6Weoa84L9d8?g_st=ac' },
-    { name: 'Vishal Mega Mart', info: 'Clothes, footwear, grocery', rating: '4.1', img: 'https://www.hindustantimes.com/ht-img/img/2024/12/13/1600x900/Vishal_Mega_Mart_1720597857588_1734067885859.jpg', address: 'Opposite Gandhi Circle, Madanapalle', timings: '9:30 AM - 9:30 PM', contact: '+91 91234 56789', reviews: 'Affordable daily essentials', map: 'https://maps.app.goo.gl/E3oDSW3ZsomR9mw3A?g_st=ac' },
-    { name: 'Dmart', info: 'All types of items', rating: '4.5', img: 'https://i.ytimg.com/vi/nZA-oIMf8J4/maxresdefault.jpg', address: 'Bypass Road, Madanapalle', timings: '9:00 AM - 10:00 PM', contact: '+91 99887 77665', reviews: 'Best for groceries and bulk shopping', map: 'https://maps.app.goo.gl/7LLYeY9B8JukUF3M6?g_st=ac' },
-    { name: 'Trends', info: 'Fashion and lifestyle', rating: '3.9', img: 'https://i.ytimg.com/vi/vLgIDebiOp8/hq2.jpg', address: 'Near Reliance Mall, Madanapalle', timings: '10:30 AM - 9:00 PM', contact: '+91 98765 11122', reviews: 'Popular for branded clothes', map: 'https://maps.app.goo.gl/Fis1TZ5ejEmpJpbq8?g_st=ac' },
-    { name: 'Reliance Smart Bazaar', info: 'Groceries, fashion, electronics', rating: '4.3', img: 'https://th.bing.com/th/id/OIP.NQJT4nxp9UHWCwqYf8tRRwHaEk?w=274&h=180&c=7&r=0&o=7&dpr=1.5&pid=1.7&rm=3', address: 'Near Reliance Mall, Madanapalle', timings: '9:00 AM - 10:00 PM', contact: '+91 91234 22233', reviews: 'One-stop shop for essentials', map: 'https://maps.app.goo.gl/relianceSmartMadanapalle' },
-    { name: 'Max Fashion', info: 'Fashion and lifestyle clothing', rating: '4.2', img: 'https://snackfax.com/wp-content/uploads/2024/02/Website-featured-2-Copy-27-696x392.webp', address: 'Opposite RTC Bus Stand, Madanapalle', timings: '10:00 AM - 9:30 PM', contact: '+91 98765 55566', reviews: 'Trendy fashion at affordable prices', map: 'https://maps.app.goo.gl/maxFashionMadanapalle' },
-    { name: 'Bata Showroom', info: 'Footwear and accessories', rating: '4.0', img: 'https://www.signnews.in/wp-content/uploads/2024/03/65e9beed23d07-680x430.jpeg', address: 'Near Gandhi Circle, Madanapalle', timings: '10:00 AM - 9:00 PM', contact: '+91 91234 77788', reviews: 'Best footwear collection', map: 'https://maps.app.goo.gl/bataMadanapalle' },
-    { name: 'Reliance Digital', info: 'Electronics and gadgets', rating: '4.4', img: 'https://images.freekaamaal.com/post_images/1692178439.webp', address: 'Bypass Road, Madanapalle', timings: '10:00 AM - 9:30 PM', contact: '+91 99887 99900', reviews: 'Latest electronics and appliances', map: 'https://maps.app.goo.gl/28ceLr6YZQ4VsbLm9?g_st=ac' },
-    { name: 'Big Bazaar', info: 'Groceries, fashion, household items', rating: '4.1', img: 'https://tse4.mm.bing.net/th/id/OIP.J-CP9HWnr8UyIRejH7l8FAHaFH?r=0&rs=1&pid=ImgDetMain&o=7&rm=3', address: 'Near RTC Depot, Madanapalle', timings: '9:00 AM - 10:00 PM', contact: '+91 98765 33344', reviews: 'Affordable shopping for families', map: 'https://maps.app.goo.gl/JJjSRZ1DxCBSRea86?g_st=ac' },
-    { name: 'Pantaloons', info: 'Branded fashion clothing', rating: '4.2', img: 'https://freekaamaal.com/blog/wp-content/uploads/2022/01/pantaloons.jpg', address: 'Kadiri Road, Madanapalle', timings: '10:30 AM - 9:30 PM', contact: '+91 91234 11122', reviews: 'Trendy branded clothes', map: 'https://maps.app.goo.gl/pantaloonsMadanapalle' },
-    { name: 'Lifestyle Store', info: 'Fashion, footwear, accessories', rating: '4.3', img: 'https://miro.medium.com/v2/resize:fit:1124/1*IOHve8r0Z9EWyfccZWdFNA.jpeg', address: 'Near Gandhi Circle, Madanapalle', timings: '10:00 AM - 9:00 PM', contact: '+91 98765 66677', reviews: 'Premium fashion and lifestyle', map: 'https://maps.app.goo.gl/3dPZAQfRxum7KVeV9' },
+    {
+      id: 'm1',
+      name: 'Chandana Shopping Mall',
+      info: 'Fashion, clothes for children to adults with traditional & modern wear.',
+      rating: 4.5,
+      category: 'malls',
+      img: 'https://chandanashoppingmall.com/wp-content/uploads/2025/01/Chandana-Shopping-Mall-Final-logo-1.png',
+      address: 'Near RTC Bus Stand, Madanapalle, AP 517325',
+      timings: '10:00 AM - 9:00 PM',
+      contact: '+91 98765 43210',
+      reviews: ['Trendy fashion, family shopping, food court', 'Great saree collection'],
+      map: 'https://maps.app.goo.gl/z2LFYQ6Weoa84L9d8?g_st=ac'
+    },
+    {
+      id: 'm2',
+      name: 'Vishal Mega Mart',
+      info: 'Clothes, footwear, grocery and household items.',
+      rating: 4.1,
+      category: 'malls',
+      img: 'https://www.hindustantimes.com/ht-img/img/2024/12/13/1600x900/Vishal_Mega_Mart_1720597857588_1734067885859.jpg',
+      address: 'Opposite Gandhi Circle, Madanapalle, AP 517325',
+      timings: '9:30 AM - 9:30 PM',
+      contact: '+91 91234 56789',
+      reviews: ['Affordable daily essentials', 'Good combo offers on groceries'],
+      map: 'https://maps.app.goo.gl/E3oDSW3ZsomR9mw3A?g_st=ac'
+    },
+    {
+      id: 'm3',
+      name: 'Dmart',
+      info: 'All types of items, groceries and bulk shopping.',
+      rating: 4.5,
+      category: 'malls',
+      img: 'https://i.ytimg.com/vi/nZA-oIMf8J4/maxresdefault.jpg',
+      address: 'Bypass Road, Madanapalle, AP 517325',
+      timings: '9:00 AM - 10:00 PM',
+      contact: '+91 99887 77665',
+      reviews: ['Best for groceries and bulk shopping'],
+      map: 'https://maps.app.goo.gl/7LLYeY9B8JukUF3M6?g_st=ac'
+    }
   ],
   restaurants: [
-    { name: 'Spicy Hub', info: 'Multi-cuisine restaurant', rating: '4.2', img: 'https://tse3.mm.bing.net/th/id/OIP.g6_T5QomYXe-7htVt3CdXwHaHX', address: 'Opposite Reliance Mall, Madanapalle', timings: '11:00 AM - 11:00 PM', contact: '+91 91234 56789', reviews: 'Best biryani spot in town', map: 'https://maps.app.goo.gl/TxR6pAnq9GeVf3Q39?g_st=aw' },
-    { name: 'Andhra Spice', info: 'Authentic Andhra cuisine', rating: '4.3', img: 'https://img.restaurantguru.com/cb0e-Restaurant-ANDHRA-SPICE-photo.jpg', address: 'Near RTC Bus Stand, Madanapalle', timings: '12:00 PM - 11:00 PM', contact: '+91 99887 77665', reviews: 'Spicy curries, family dining', map: 'https://maps.app.goo.gl/a4Wg38HSVCheNntn7?g_st=ac' },
-    { name: 'Royal Arania - The Lake Restaurant', info: 'Lake view dining', rating: '4.1', img: 'https://i.ytimg.com/vi/uI_0JKU3Sw8/maxresdefault.jpg', address: 'Beside Madanapalle Lake', timings: '12:00 PM - 10:30 PM', contact: '+91 98765 22233', reviews: 'Romantic ambience, great seafood', map: 'https://maps.app.goo.gl/jW13aHdNmnKPntt86?g_st=ac' },
-    { name: 'Vennela Garden Restaurant', info: 'Garden-themed dining', rating: '4.0', img: 'https://i.ytimg.com/vi/Ve8tr-ba1n0/maxresdefault.jpg', address: 'Kadiri Road, Madanapalle', timings: '11:00 AM - 11:00 PM', contact: '+91 91234 33344', reviews: 'Outdoor seating, family-friendly', map: 'https://maps.app.goo.gl/UJ1SEgockKL9UhQi8?g_st=ac' },
-    { name: 'Sri Durga Restaurant', info: 'Authentic South Indian meals', rating: '4.1', img: 'https://tse1.mm.bing.net/th/id/OIP.IE-ziZ-_MsdG3QMw3tN7lgHaHS?r=0&rs=1&pid=ImgDetMain&o=7&rm=3', address: 'Near RTC Depot, Madanapalle', timings: '7:00 AM - 10:00 PM', contact: '+91 91234 22211', reviews: 'Best place for traditional Andhra meals', map: 'https://maps.app.goo.gl/yfcJ3DwQxo9PvDEk7?g_st=ac' },
-    { name: "Pitta's Bawarchi", info: 'Famous for biryani', rating: '4.4', img: 'https://tse1.mm.bing.net/th/id/OIP.7XXnisud2OpuY1o2ycXxTQHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3', address: 'Near Reliance Mall, Madanapalle', timings: '12:00 PM - 11:00 PM', contact: '+91 98765 99988', reviews: 'Signature biryani, spicy curries', map: 'https://maps.app.goo.gl/Wd3kyAwAFVXV2DpL9?g_st=aw' },
+    {
+      id: 'r1',
+      name: 'Spicy Hub',
+      info: 'Multi-cuisine restaurant known for authentic Biryani & Tandoori.',
+      rating: 4.2,
+      category: 'restaurants',
+      img: 'https://tse3.mm.bing.net/th/id/OIP.g6_T5QomYXe-7htVt3CdXwHaHX',
+      address: 'Opposite Reliance Mall, Madanapalle, AP 517325',
+      timings: '11:00 AM - 11:00 PM',
+      contact: '+91 91234 56789',
+      reviews: ['Best biryani spot in town'],
+      map: 'https://maps.app.goo.gl/TxR6pAnq9GeVf3Q39?g_st=aw'
+    },
+    {
+      id: 'r2',
+      name: 'Andhra Spice',
+      info: 'Authentic Andhra cuisine.',
+      rating: 4.3,
+      category: 'restaurants',
+      img: 'https://img.restaurantguru.com/cb0e-Restaurant-ANDHRA-SPICE-photo.jpg',
+      address: 'Near RTC Bus Stand, Madanapalle, AP 517325',
+      timings: '12:00 PM - 11:00 PM',
+      contact: '+91 99887 77665',
+      reviews: ['Spicy curries, family dining'],
+      map: 'https://maps.app.goo.gl/a4Wg38HSVCheNntn7?g_st=ac'
+    }
   ],
   theaters: [
-    { name: 'Ravi Theatre', info: 'Dolby Atmos, 1 Screen', rating: '4.3', img: 'https://i.ytimg.com/vi/Je89pKvSRYY/maxresdefault.jpg', address: 'Ram gopal naidu colony, Madanapalle', timings: '11:00 AM, 2:30 PM, 6:30 PM, 9:30 PM', contact: '+91 99887 77665', reviews: 'Great sound system, comfy seating', map: 'https://maps.google.com/?q=Ravi+Theatre+Madanapalle' },
-    { name: 'Sree Krishna Theatre', info: 'Dolby Atmos, 1 Screen', rating: '4.0', img: 'https://th.bing.com/th/id/OIP.I9UebCZXWb9fn7tDysVy4AHaHY', address: 'Kadiri Road, Madanapalle', timings: '12:00 PM, 3:00 PM, 7:00 PM, 10:00 PM', contact: '+91 98765 44455', reviews: 'Affordable tickets, family crowd', map: 'https://maps.app.goo.gl/W3nA7rtXALrRfzrA7?g_st=ac' },
-    { name: 'SP Saichitra', info: 'Dolby Atmos, 1 Screen', rating: '3.6', img: 'https://tse3.mm.bing.net/th/id/OIP.cvqENn3CeaJ6qPaHogSsJQHaNK', address: 'Ram gopal naidu colony, Madanapalle', timings: '11:30 AM, 2:30 PM, 6:30 PM, 9:30 PM', contact: '+91 91234 55566', reviews: 'Decent seating, budget-friendly', map: 'https://maps.app.goo.gl/NEz79qzsnhtCrizt9?g_st=ac' },
-    { name: 'Sri Venkateswara Theatre', info: 'Dolby Atmos, 1 Screen', rating: '4.1', img: 'https://i.ytimg.com/vi/hUW4T8nhrGk/maxresdefault.jpg?sqp=-oaymwEmCIAKENAF8quKqQMa8AEB-AHUBoAC4AOKAgwIABABGGUgYihaMA8=&rs=AOn4CLB_ACitXfM5aSlYLrnHU8yzt-BOBw', address: 'Pungnur, Madanapalle', timings: '12:00 PM, 3:00 PM, 7:00 PM, 10:00 PM', contact: '+91 91234 88899', reviews: 'Comfortable seating, popular for Telugu movie releases', map: 'https://goo.gl/maps/9rznTpMFFQBRiiFX8?g_st=aw' },
-    { name: 'Sunil Theatre', info: 'Dolby Digital, 1 Screen', rating: '4.0', img: 'https://static.vecteezy.com/system/resources/previews/010/922/079/original/film-reel-icon-on-white-background-film-strip-sign-film-reel-movie-symbol-flat-style-vector.jpg', address: 'Ram gopal naidu colony, Madanapalle', timings: '11:00 AM, 2:30 PM, 6:30 PM, 9:30 PM', contact: '+91 98765 66677', reviews: 'Popular for Telugu releases, budget-friendly', map: 'https://maps.app.goo.gl/9AR3CiX7zJU6CLgY8?g_st=aw' },
-    { name: 'Siddartha Theatre', info: 'Dolby Atmos, 2 Screens', rating: '4.2', img: 'https://th.bing.com/th/id/OIP.zS2ekTMYDH98t9gKopc-hAHaEK?w=273&h=180&c=7&r=0&o=7&dpr=1.5&pid=1.7&rm=3', address: 'Kadiri Road, Madanapalle', timings: '12:00 PM, 3:00 PM, 7:00 PM, 10:00 PM', contact: '+91 91234 77788', reviews: 'Good sound system, family crowd', map: 'https://maps.app.goo.gl/RbjVFtKRsBX81Sv89?g_st=aw' },
-    { name: 'ASR Theatre', info: 'Dolby Atmos, 1 Screen', rating: '3.9', img: 'https://static.vecteezy.com/system/resources/previews/010/922/079/original/film-reel-icon-on-white-background-film-strip-sign-film-reel-movie-symbol-flat-style-vector.jpg', address: 'Near Burma Street, Madanapalle', timings: '11:30 AM, 2:30 PM, 6:30 PM, 9:30 PM', contact: '+91 99887 99900', reviews: 'Decent seating, convenient location', map: 'https://maps.app.goo.gl/yS74v5NJ9NXLdiLf9?g_st=aw' },
+    {
+      id: 't1',
+      name: 'Ravi Theatre',
+      info: 'Dolby Atmos, 1 Screen cinema.',
+      rating: 4.3,
+      category: 'theaters',
+      img: 'https://i.ytimg.com/vi/Je89pKvSRYY/maxresdefault.jpg',
+      address: 'Ram gopal naidu colony, Madanapalle, AP 517325',
+      timings: 'Shows: 11:00 AM, 2:30 PM, 6:30 PM, 9:30 PM',
+      contact: '+91 99887 77665',
+      reviews: ['Great sound system, comfy seating'],
+      map: 'https://maps.google.com/?q=Ravi+Theatre+Madanapalle'
+    }
   ],
   busstands: [
-    { name: 'Madanapalle RTC Busstand', info: 'Central Busstand', rating: '4.2', img: 'https://i.ytimg.com/vi/UXkFIZFwgb8/maxresdefault.jpg', address: 'Near Z.P.H.S. School, Madanapalle', timings: '24/7', contact: '+91 98765 43210', reviews: 'Convenient location, frequent buses', map: 'https://maps.app.goo.gl/UkFqyRTm57sSLAYRA?g_st=ac' },
-    { name: 'Bangalore Busstand', info: 'Transportation services', rating: '4.2', img: 'https://i.ytimg.com/vi/UXkFIZFwgb8/maxresdefault.jpg', address: 'Near Z.P.H.S. School, Madanapalle', timings: '24/7', contact: '+91 98765 43210', reviews: 'Convenient location, frequent buses', map: 'https://maps.app.goo.gl/EacFbaw3DbQfgfUs5?g_st=ac' },
+    {
+      id: 'b1',
+      name: 'Madanapalle RTC Busstand',
+      info: 'Central Busstand transportation services.',
+      rating: 4.2,
+      category: 'busstands',
+      img: 'https://i.ytimg.com/vi/UXkFIZFwgb8/maxresdefault.jpg',
+      address: 'Near Z.P.H.S. High School, Madanapalle, AP 517325',
+      timings: '24/7 Round-the-clock Services',
+      contact: '+91 08571 222040',
+      reviews: ['Convenient location, frequent buses'],
+      map: 'https://maps.app.goo.gl/UkFqyRTm57sSLAYRA?g_st=ac'
+    },
+    {
+      id: 'b3',
+      name: 'Madanapalle Road Railway Station (MPL)',
+      info: 'Indian Railways Station Code: MPL (Guntakal-Pakala Line).',
+      rating: 4.4,
+      category: 'busstands',
+      img: 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=600&auto=format&fit=crop',
+      address: 'NH-205, Nethaji Colony, Chinna Tippasamudram, Madanapalle, AP 517319',
+      timings: '24/7 Train Operations',
+      contact: '139',
+      reviews: ['Clean platform, frequent passenger & express trains'],
+      map: 'https://maps.google.com/?q=Madanapalle+Road+Railway+Station'
+    }
   ],
+  hospitals: [
+    {
+      id: 'h1',
+      name: 'Government Area Hospital',
+      info: 'Major public multi-specialty hospital with 24/7 Emergency & ICU.',
+      rating: 4.3,
+      category: 'hospitals',
+      img: 'https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?w=600&auto=format&fit=crop',
+      address: 'Hospital Road, Madanapalle, AP 517325',
+      timings: '24 Hours Emergency Service',
+      contact: '+91 08571 222100',
+      reviews: ['Free emergency care & blood bank'],
+      map: 'https://maps.google.com/?q=Government+Hospital+Madanapalle'
+    }
+  ],
+  tourist: [
+    {
+      id: 'v1',
+      name: 'Horsley Hills (Yenugulla Mallamma Konda)',
+      info: 'Famous hill station at 4,232 feet altitude with cool climate and eucalyptus forests.',
+      rating: 4.7,
+      category: 'tourist',
+      img: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600&auto=format&fit=crop',
+      address: 'Horsley Hills Road, Madanapalle Mandal, AP 517325',
+      timings: '6:00 AM - 7:00 PM',
+      contact: '+91 08571 286300',
+      reviews: ['Breathtaking valley view'],
+      map: 'https://maps.google.com/?q=Horsley+Hills'
+    }
+  ],
+  colleges: [
+    {
+      id: 'c1',
+      name: 'MITS - Madanapalle Institute of Technology & Science',
+      info: 'Autonomous engineering college (NAAC A+) offering B.Tech, M.Tech, MCA, and MBA.',
+      rating: 4.6,
+      category: 'colleges',
+      img: 'https://images.unsplash.com/photo-1562774053-701939374585?w=600&auto=format&fit=crop',
+      address: 'Kadiri Road, Angallu, Madanapalle, AP 517325',
+      timings: '9:00 AM - 5:00 PM',
+      contact: '+91 08571 280255',
+      reviews: ['Top placement records in MNCs'],
+      map: 'https://maps.google.com/?q=MITS+Madanapalle'
+    }
+  ]
 }
 
-const labels = { malls: 'Shopping Malls', restaurants: 'Restaurants', theaters: 'Movie Theaters', busstands: 'Bus Stands' }
+const CATEGORY_NAV = {
+  home: { label: 'Home', icon: 'fa-house' },
+  malls: { label: 'Shopping Malls', icon: 'fa-bag-shopping' },
+  restaurants: { label: 'Restaurants', icon: 'fa-utensils' },
+  theaters: { label: 'Theaters', icon: 'fa-film' },
+  busstands: { label: 'Bus Stands', icon: 'fa-bus' },
+  hospitals: { label: 'Hospitals', icon: 'fa-kit-medical' },
+  tourist: { label: 'Tourist Hills', icon: 'fa-mountain-sun' },
+  colleges: { label: 'Colleges', icon: 'fa-graduation-cap' },
+  saved: { label: 'Saved Places', icon: 'fa-bookmark' }
+}
 
-function App() {
-  const [view, setView] = useState('home')
+export default function App() {
+  const [activeCategory, setActiveCategory] = useState('home')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [minRatingFilter, setMinRatingFilter] = useState(0)
+  const [sortBy, setSortBy] = useState('rating-desc')
   const [selectedPlace, setSelectedPlace] = useState(null)
-  const [search, setSearch] = useState('')
-  const allPlaces = useMemo(() => Object.entries(places).flatMap(([type, items]) => items.map((place) => ({ ...place, type }))), [])
-  const searchPlace = () => {
-    const match = allPlaces.find((place) => place.name.toLowerCase().includes(search.toLowerCase().trim()))
-    if (match) openDetails(match)
-    else window.alert('Place not found')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [emergencyModalOpen, setEmergencyModalOpen] = useState(false)
+
+  // API State
+  const [apiConnected, setApiConnected] = useState(false)
+  const [apiPlacesList, setApiPlacesList] = useState([])
+  const [emergencyContacts, setEmergencyContacts] = useState([])
+
+  // Carousel Slide State
+  const [currentSlideIndex, setCurrentSlideIndex] = useState(0)
+
+  // Theme Switch State
+  const [theme, setTheme] = useState(() => localStorage.getItem('mg_theme') || 'light')
+
+  // Saved Bookmarks
+  const [savedIds, setSavedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('mg_saved') || '[]')
+    } catch {
+      return []
+    }
+  })
+
+  // User Custom Reviews State Sync
+  const [localReviews, setLocalReviews] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('mg_custom_reviews') || '{}')
+    } catch {
+      return {}
+    }
+  })
+
+  // Sync Theme
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem('mg_theme', theme)
+  }, [theme])
+
+  // Sync Saved Places
+  useEffect(() => {
+    localStorage.setItem('mg_saved', JSON.stringify(savedIds))
+  }, [savedIds])
+
+  // Sync Local Reviews
+  useEffect(() => {
+    localStorage.setItem('mg_custom_reviews', JSON.stringify(localReviews))
+  }, [localReviews])
+
+  // Fetch Django REST API Places
+  useEffect(() => {
+    async function loadDjangoData() {
+      const fetchCat = activeCategory === 'home' || activeCategory === 'saved' ? 'all' : activeCategory
+      const res = await fetchPlacesAPI({
+        category: fetchCat,
+        search: searchQuery,
+        minRating: minRatingFilter,
+        sortBy
+      })
+
+      if (res.success && Array.isArray(res.data)) {
+        setApiConnected(true)
+        setApiPlacesList(res.data)
+      } else {
+        setApiConnected(false)
+      }
+    }
+    loadDjangoData()
+  }, [activeCategory, searchQuery, minRatingFilter, sortBy])
+
+  // Fetch Emergency contacts
+  useEffect(() => {
+    async function loadEmergency() {
+      const res = await fetchEmergencyAPI()
+      if (res.success && Array.isArray(res.data)) {
+        setEmergencyContacts(res.data)
+      }
+    }
+    loadEmergency()
+  }, [])
+
+  // Flatten fallback dataset
+  const fallbackList = useMemo(() => Object.values(FALLBACK_PLACES).flat(), [])
+
+  // Master List of items
+  const masterPlacesList = useMemo(() => {
+    return apiConnected ? apiPlacesList : fallbackList
+  }, [apiConnected, apiPlacesList, fallbackList])
+
+  // Slide Cards Data: 1 representative card for every category
+  const categorySlideCards = useMemo(() => {
+    const categories = ['malls', 'restaurants', 'theaters', 'busstands', 'hospitals', 'tourist', 'colleges']
+    return categories.map((catKey) => {
+      const matchingPlace = masterPlacesList.find((p) => p.category === catKey) || {
+        name: CATEGORY_NAV[catKey]?.label || catKey,
+        info: 'Explore places in this category',
+        rating: 4.5,
+        img: 'https://images.unsplash.com/photo-1477959858617-67f30ac4ce78?w=600&auto=format&fit=crop'
+      }
+      return {
+        categoryKey: catKey,
+        label: CATEGORY_NAV[catKey]?.label || catKey,
+        icon: CATEGORY_NAV[catKey]?.icon || 'fa-globe',
+        featurePlace: matchingPlace
+      }
+    })
+  }, [masterPlacesList])
+
+  // Auto-play Slide Carousel Timer
+  useEffect(() => {
+    if (activeCategory !== 'home') return
+    const timer = setInterval(() => {
+      setCurrentSlideIndex((prev) => (prev + 1) % categorySlideCards.length)
+    }, 4000)
+    return () => clearInterval(timer)
+  }, [activeCategory, categorySlideCards.length])
+
+  // Filtered Places for Category Views
+  const displayingPlaces = useMemo(() => {
+    if (activeCategory === 'saved') {
+      return masterPlacesList.filter((p) => savedIds.includes(p.id || p.place_id))
+    }
+
+    if (activeCategory === 'home') {
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim()
+        return masterPlacesList.filter(
+          (place) =>
+            place.name.toLowerCase().includes(q) ||
+            place.info.toLowerCase().includes(q) ||
+            place.address.toLowerCase().includes(q)
+        )
+      }
+      return masterPlacesList
+    }
+
+    return masterPlacesList.filter((place) => place.category === activeCategory)
+  }, [masterPlacesList, activeCategory, savedIds, searchQuery])
+
+  // Toggle Bookmark
+  const toggleSave = (id, event) => {
+    if (event) event.stopPropagation()
+    setSavedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    )
   }
 
-  const openCategory = (type) => { setSelectedPlace(null); setView(type) }
-  const openDetails = (place) => { setSelectedPlace(place); setView('details'); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  // Handle Review Submission
+  const handleAddReview = async (placeId, reviewText, authorName) => {
+    if (!reviewText.trim()) return
+    const author = authorName.trim() || 'Verified Resident'
+    if (apiConnected) {
+      await submitReviewAPI(placeId, { author, text: reviewText, rating: 5.0 })
+      const res = await fetchPlacesAPI({ category: activeCategory === 'home' ? 'all' : activeCategory })
+      if (res.success) setApiPlacesList(res.data)
+    }
+    setLocalReviews((prev) => ({
+      ...prev,
+      [placeId]: [...(prev[placeId] || []), { author, text: reviewText, date: 'Today' }]
+    }))
+  }
 
-  return <>
-    <nav className="navbar">
-      <button className="brand" onClick={() => setView('home')}>⌂ Madanapalle Guide</button>
-      <div className="nav-buttons"><button onClick={() => setView('home')}>Home</button>{Object.entries(labels).map(([type, label]) => <button key={type} onClick={() => openCategory(type)}>{label}</button>)}</div>
-    </nav>
-    <main>
-      {view === 'home' && <Home search={search} setSearch={setSearch} onSearch={searchPlace} openCategory={openCategory} />}
-      {labels[view] && <Category type={view} openDetails={openDetails} />}
-      {view === 'details' && selectedPlace && <Details place={selectedPlace} goBack={() => setView(selectedPlace.type)} />}
-    </main>
-    <footer><strong>@Madanapalle Guide</strong><span>Created by Pavankumar</span></footer>
-  </>
+  return (
+    <div className="app-container">
+      {/* --- Header Navigation Bar --- */}
+      <header className="header-navbar">
+        <div className="header-content">
+          <button className="brand-logo" onClick={() => { setActiveCategory('home'); setSearchQuery(''); }}>
+            <div className="brand-icon">
+              <i className="fa-solid fa-city"></i>
+            </div>
+            <span>Madanapalle Guide</span>
+          </button>
+
+          {/* Navigation Tabs (Home instead of All) */}
+          <nav className={`nav-links ${mobileMenuOpen ? 'mobile-open' : ''}`}>
+            {Object.entries(CATEGORY_NAV).map(([catKey, { label, icon }]) => (
+              <button
+                key={catKey}
+                className={`nav-btn ${activeCategory === catKey ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveCategory(catKey)
+                  setMobileMenuOpen(false)
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+              >
+                <i className={`fa-solid ${icon}`}></i>
+                <span>{label}</span>
+                {catKey === 'saved' && savedIds.length > 0 && (
+                  <span className="pill-count">{savedIds.length}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+
+          {/* Header Action Buttons */}
+          <div className="header-actions">
+            {/* Theme Toggle */}
+            <button
+              className="icon-btn"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+            >
+              <i className={`fa-solid ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`}></i>
+            </button>
+
+            {/* Emergency Hotline Button */}
+            <button
+              className="icon-btn"
+              onClick={() => setEmergencyModalOpen(true)}
+              title="Emergency Helpline Numbers"
+              style={{ color: 'var(--accent-rose)', borderColor: 'rgba(225, 29, 72, 0.4)' }}
+            >
+              <i className="fa-solid fa-phone-volume"></i>
+            </button>
+
+            {/* Mobile Hamburger Toggle */}
+            <button
+              className="icon-btn mobile-menu-toggle"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+            >
+              <i className={`fa-solid ${mobileMenuOpen ? 'fa-xmark' : 'fa-bars'}`}></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* --- Main Body Content --- */}
+      <main className="main-content">
+        {/* Sleek Hero Banner (Cleaned up, no 'powered by framework' badge) */}
+        <section className="hero-section">
+          <div className="hero-bg-glow"></div>
+          <div className="hero-content">
+            <h1 className="hero-title">
+              Discover <span>Madanapalle</span>
+            </h1>
+            <p className="hero-subtitle">
+              Explore shopping, food, movie theaters, transit, healthcare, and scenic hills in one place.
+            </p>
+
+            {/* Hero Search Box */}
+            <div className="hero-search-wrapper">
+              <div className="search-input-group">
+                <i className="fa-solid fa-magnifying-glass"></i>
+                <input
+                  type="text"
+                  placeholder="Search malls, restaurants, theaters, hospitals, colleges..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                {searchQuery && (
+                  <button onClick={() => setSearchQuery('')} style={{ color: 'var(--text-muted)' }}>
+                    <i className="fa-solid fa-circle-xmark"></i>
+                  </button>
+                )}
+              </div>
+              <button className="search-btn">
+                <span>Search</span>
+                <i className="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* ====================================================
+            HOME PAGE VIEW (Carousel Slide Cards + Category Links)
+           ==================================================== */}
+        {activeCategory === 'home' && !searchQuery.trim() && (
+          <div className="home-container">
+            {/* Category Slides Carousel */}
+            <section className="slider-section" style={{ marginBottom: '48px' }}>
+              <div className="section-header">
+                <h2 className="section-title">
+                  <i className="fa-solid fa-layer-group"></i> Explore Categories
+                </h2>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    className="icon-btn"
+                    onClick={() =>
+                      setCurrentSlideIndex(
+                        (prev) => (prev - 1 + categorySlideCards.length) % categorySlideCards.length
+                      )
+                    }
+                  >
+                    <i className="fa-solid fa-chevron-left"></i>
+                  </button>
+                  <button
+                    className="icon-btn"
+                    onClick={() =>
+                      setCurrentSlideIndex((prev) => (prev + 1) % categorySlideCards.length)
+                    }
+                  >
+                    <i className="fa-solid fa-chevron-right"></i>
+                  </button>
+                </div>
+              </div>
+
+              {/* Slide Card Component */}
+              <div
+                style={{
+                  position: 'relative',
+                  overflow: 'hidden',
+                  borderRadius: 'var(--radius-lg)',
+                  background: 'var(--bg-secondary)',
+                  border: '1px solid var(--border-color)',
+                  boxShadow: 'var(--shadow-md)'
+                }}
+              >
+                {categorySlideCards.map((slide, idx) => {
+                  if (idx !== currentSlideIndex) return null
+                  const place = slide.featurePlace
+
+                  return (
+                    <div
+                      key={slide.categoryKey}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                        alignItems: 'center',
+                        minHeight: '360px'
+                      }}
+                    >
+                      <div style={{ padding: '36px' }}>
+                        <span
+                          style={{
+                            fontSize: '0.8rem',
+                            fontWeight: 700,
+                            letterSpacing: '0.1em',
+                            textTransform: 'uppercase',
+                            color: 'var(--accent-cyan)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            marginBottom: '10px'
+                          }}
+                        >
+                          <i className={`fa-solid ${slide.icon}`}></i> {slide.label}
+                        </span>
+                        <h2
+                          style={{
+                            fontFamily: 'Outfit, sans-serif',
+                            fontSize: '2rem',
+                            fontWeight: 800,
+                            color: 'var(--text-primary)',
+                            marginBottom: '12px',
+                            lineHeight: 1.2
+                          }}
+                        >
+                          {place.name}
+                        </h2>
+                        <p style={{ color: 'var(--text-secondary)', marginBottom: '20px', fontSize: '0.95rem' }}>
+                          {place.info}
+                        </p>
+                        <button
+                          className="action-btn-primary"
+                          style={{ display: 'inline-flex', width: 'auto' }}
+                          onClick={() => {
+                            setActiveCategory(slide.categoryKey)
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                          }}
+                        >
+                          <span>Browse {slide.label}</span>
+                          <i className="fa-solid fa-arrow-up-right-from-square"></i>
+                        </button>
+                      </div>
+
+                      <div style={{ height: '100%', minHeight: '260px', overflow: 'hidden' }}>
+                        <img
+                          src={place.img}
+                          alt={place.name}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => {
+                            e.target.onerror = null
+                            e.target.src =
+                              'https://images.unsplash.com/photo-1477959858617-67f30ac4ce78?w=600&auto=format&fit=crop'
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Slider Dots */}
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '16px' }}>
+                {categorySlideCards.map((s, index) => (
+                  <button
+                    key={s.categoryKey}
+                    onClick={() => setCurrentSlideIndex(index)}
+                    style={{
+                      width: index === currentSlideIndex ? '28px' : '10px',
+                      height: '10px',
+                      borderRadius: '10px',
+                      background: index === currentSlideIndex ? 'var(--accent-cyan)' : 'var(--border-color)',
+                      transition: 'all 0.3s ease',
+                      border: 'none'
+                    }}
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* Quick Category Jump Pills */}
+            <section style={{ marginBottom: '40px' }}>
+              <div className="section-header">
+                <h2 className="section-title">
+                  <i className="fa-solid fa-grid-2"></i> All Categories
+                </h2>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '16px'
+                }}
+              >
+                {Object.entries(CATEGORY_NAV)
+                  .filter(([key]) => key !== 'home' && key !== 'saved')
+                  .map(([catKey, { label, icon }]) => {
+                    const count = masterPlacesList.filter((p) => p.category === catKey).length
+                    return (
+                      <div
+                        key={catKey}
+                        className="place-card"
+                        style={{ padding: '24px', cursor: 'pointer', textAlign: 'center' }}
+                        onClick={() => {
+                          setActiveCategory(catKey)
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: '48px',
+                            height: '48px',
+                            borderRadius: '50%',
+                            background: 'var(--bg-primary)',
+                            color: 'var(--accent-cyan)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '1.4rem',
+                            margin: '0 auto 12px'
+                          }}
+                        >
+                          <i className={`fa-solid ${icon}`}></i>
+                        </div>
+                        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                          {label}
+                        </h3>
+                        <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                          {count} Local Places
+                        </span>
+                      </div>
+                    )
+                  })}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ====================================================
+            CATEGORY VIEW / SEARCH RESULTS GRID
+           ==================================================== */}
+        {(activeCategory !== 'home' || searchQuery.trim()) && (
+          <div>
+            {/* Filter Bar */}
+            <div className="controls-bar">
+              <div className="secondary-filters">
+                <div className="filter-group">
+                  <span className="filter-label">
+                    <i className="fa-solid fa-filter"></i> Rating:
+                  </span>
+                  <select
+                    className="filter-select"
+                    value={minRatingFilter}
+                    onChange={(e) => setMinRatingFilter(Number(e.target.value))}
+                  >
+                    <option value={0}>All Ratings</option>
+                    <option value={4.0}>4.0+ Stars ★</option>
+                    <option value={4.5}>4.5+ Top Rated ★</option>
+                  </select>
+                </div>
+
+                <div className="filter-group">
+                  <span className="filter-label">
+                    <i className="fa-solid fa-arrow-down-short-wide"></i> Sort By:
+                  </span>
+                  <select
+                    className="sort-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                  >
+                    <option value="rating-desc">Highest Rated</option>
+                    <option value="name-asc">Name (A to Z)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Results Title */}
+            <div className="section-header">
+              <h2 className="section-title">
+                <i className={`fa-solid ${CATEGORY_NAV[activeCategory]?.icon || 'fa-globe'}`}></i>
+                {searchQuery.trim() ? `Search Results for "${searchQuery}"` : CATEGORY_NAV[activeCategory]?.label || 'Places'}
+              </h2>
+              <span className="results-count">
+                Showing <strong>{displayingPlaces.length}</strong> places
+              </span>
+            </div>
+
+            {/* Grid */}
+            {displayingPlaces.length > 0 ? (
+              <div className="places-grid">
+                {displayingPlaces.map((place) => {
+                  const pId = place.id || place.place_id
+                  const isSaved = savedIds.includes(pId)
+
+                  return (
+                    <article className="place-card" key={pId}>
+                      <div className="card-image-wrapper">
+                        <img
+                          src={place.img}
+                          alt={place.name}
+                          onError={(e) => {
+                            e.target.onerror = null
+                            e.target.src =
+                              'https://images.unsplash.com/photo-1477959858617-67f30ac4ce78?w=600&auto=format&fit=crop'
+                          }}
+                        />
+                        <span className="card-tag">
+                          {CATEGORY_NAV[place.category]?.label || place.category}
+                        </span>
+                        <button
+                          className={`card-bookmark-btn ${isSaved ? 'saved' : ''}`}
+                          onClick={(e) => toggleSave(pId, e)}
+                          title={isSaved ? 'Remove bookmark' : 'Save place'}
+                        >
+                          <i className={`fa-${isSaved ? 'solid' : 'regular'} fa-bookmark`}></i>
+                        </button>
+                      </div>
+
+                      <div className="card-body">
+                        <div className="card-header-row">
+                          <h3 className="card-title">{place.name}</h3>
+                          <div className="rating-badge">
+                            <i className="fa-solid fa-star"></i>
+                            <span>{place.rating}</span>
+                          </div>
+                        </div>
+
+                        <p className="card-description">{place.info}</p>
+
+                        <div className="card-meta-list">
+                          <div className="card-meta-item">
+                            <i className="fa-solid fa-location-dot"></i>
+                            <span>{place.address}</span>
+                          </div>
+                          <div className="card-meta-item">
+                            <i className="fa-solid fa-clock"></i>
+                            <span>{place.timings}</span>
+                          </div>
+                        </div>
+
+                        <div className="card-footer">
+                          <button
+                            className="details-btn"
+                            onClick={() => setSelectedPlace(place)}
+                          >
+                            <span>View Details</span>
+                            <i className="fa-solid fa-chevron-right"></i>
+                          </button>
+                          <a
+                            href={place.map}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="direction-btn-icon"
+                            title="Get Directions on Google Maps"
+                          >
+                            <i className="fa-solid fa-diamond-turn-right"></i>
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="empty-state">
+                <i className="fa-solid fa-compass-drafting empty-icon"></i>
+                <h3>No Places Found</h3>
+                <p>We couldn't find any places matching your current search or rating filters.</p>
+                <button
+                  className="reset-search-btn"
+                  onClick={() => {
+                    setSearchQuery('')
+                    setActiveCategory('home')
+                    setMinRatingFilter(0)
+                  }}
+                >
+                  Return to Home
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* --- Details View Modal --- */}
+      {selectedPlace && (
+        <div className="modal-overlay" onClick={() => setSelectedPlace(null)}>
+          <div className="modal-container" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close-btn" onClick={() => setSelectedPlace(null)}>
+              <i className="fa-solid fa-xmark"></i>
+            </button>
+
+            <div className="details-hero-image">
+              <img
+                src={selectedPlace.img}
+                alt={selectedPlace.name}
+                onError={(e) => {
+                  e.target.onerror = null
+                  e.target.src =
+                    'https://images.unsplash.com/photo-1477959858617-67f30ac4ce78?w=600&auto=format&fit=crop'
+                }}
+              />
+            </div>
+
+            <div className="details-body">
+              <div className="details-header">
+                <div>
+                  <span className="hero-badge">{selectedPlace.category.toUpperCase()}</span>
+                  <h2 className="details-title">{selectedPlace.name}</h2>
+                </div>
+                <div className="rating-badge" style={{ fontSize: '1rem', padding: '6px 12px' }}>
+                  <i className="fa-solid fa-star"></i>
+                  <span>{selectedPlace.rating}</span>
+                </div>
+              </div>
+
+              <p className="hero-subtitle" style={{ textAlign: 'left', margin: 0, color: 'var(--text-secondary)' }}>
+                {selectedPlace.info}
+              </p>
+
+              <div className="details-info-grid">
+                <div className="info-item">
+                  <i className="fa-solid fa-location-dot"></i>
+                  <div>
+                    <label>Address</label>
+                    <p>{selectedPlace.address}</p>
+                  </div>
+                </div>
+                <div className="info-item">
+                  <i className="fa-solid fa-clock"></i>
+                  <div>
+                    <label>Timings</label>
+                    <p>{selectedPlace.timings}</p>
+                  </div>
+                </div>
+                <div className="info-item">
+                  <i className="fa-solid fa-phone"></i>
+                  <div>
+                    <label>Contact</label>
+                    <p>{selectedPlace.contact}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="details-actions-bar">
+                <a
+                  href={selectedPlace.map}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="action-btn-primary"
+                >
+                  <i className="fa-solid fa-location-arrow"></i>
+                  <span>Get Directions on Google Maps</span>
+                </a>
+                <a
+                  href={`tel:${selectedPlace.contact.replace(/\s+/g, '')}`}
+                  className="action-btn-secondary"
+                >
+                  <i className="fa-solid fa-phone"></i>
+                  <span>Call Venue</span>
+                </a>
+              </div>
+
+              {/* Reviews Section */}
+              <div className="reviews-section">
+                <h4>
+                  <i className="fa-solid fa-comments"></i> Visitor Reviews & Feedback
+                </h4>
+
+                {selectedPlace.reviews?.map((revText, idx) => (
+                  <div className="review-card" key={idx}>
+                    <div className="review-author">
+                      <span>Verified Local Guide</span>
+                      <span>★ 5.0</span>
+                    </div>
+                    <p style={{ marginTop: '4px' }}>"{revText}"</p>
+                  </div>
+                ))}
+
+                {localReviews[selectedPlace.id || selectedPlace.place_id]?.map((rev, idx) => (
+                  <div className="review-card" key={`loc-${idx}`}>
+                    <div className="review-author">
+                      <span>{rev.author}</span>
+                      <span>{rev.date}</span>
+                    </div>
+                    <p style={{ marginTop: '4px' }}>"{rev.text}"</p>
+                  </div>
+                ))}
+
+                <form
+                  className="add-review-form"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    const name = e.target.author.value
+                    const comment = e.target.comment.value
+                    handleAddReview(selectedPlace.id || selectedPlace.place_id, comment, name)
+                    e.target.reset()
+                  }}
+                >
+                  <input type="text" name="author" placeholder="Your Name (Optional)" />
+                  <textarea name="comment" rows="2" placeholder="Write your review or tip about this place..." required></textarea>
+                  <button type="submit">Submit Review</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Emergency Modal */}
+      {emergencyModalOpen && (
+        <div className="modal-overlay" onClick={() => setEmergencyModalOpen(false)}>
+          <div className="modal-container" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+            <button className="modal-close-btn" onClick={() => setEmergencyModalOpen(false)}>
+              <i className="fa-solid fa-xmark"></i>
+            </button>
+            <div className="details-body">
+              <div className="details-header">
+                <h2 className="details-title" style={{ color: 'var(--accent-rose)' }}>
+                  <i className="fa-solid fa-triangle-exclamation"></i> Emergency Hotlines
+                </h2>
+              </div>
+              <div className="emergency-grid">
+                {(emergencyContacts.length > 0 ? emergencyContacts : [
+                  { service: "Police Control Room", number: "100", icon: "fa-shield-halved" },
+                  { service: "Medical Ambulance", number: "108", icon: "fa-truck-medical" },
+                  { service: "Fire Services", number: "101", icon: "fa-fire-extinguisher" },
+                  { service: "APSRTC Bus Station", number: "08571-222040", icon: "fa-bus" }
+                ]).map((em, idx) => (
+                  <div className="emergency-card" key={idx}>
+                    <div className="emergency-icon"><i className={`fa-solid ${em.icon}`}></i></div>
+                    <div className="emergency-info">
+                      <h5>{em.service}</h5>
+                      <a href={`tel:${em.number.replace(/\s+/g, '')}`}>{em.number}</a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      <footer style={{ marginTop: 'auto', padding: '40px 24px', background: 'var(--bg-secondary)', borderTop: '1px solid var(--border-color)', textAlign: 'center' }}>
+        <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+          <div className="brand-logo" style={{ fontSize: '1.2rem' }}>
+            <div className="brand-icon" style={{ width: '32px', height: '32px', fontSize: '0.9rem' }}>
+              <i className="fa-solid fa-city"></i>
+            </div>
+            <span>Madanapalle Guide</span>
+          </div>
+          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            © {new Date().getFullYear()} <strong>Madanapalle Guide</strong> • Built by Pavankumar
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
 }
-
-function Home({ search, setSearch, onSearch, openCategory }) {
-  return <section className="home page-section">
-    <div className="hero"><p className="eyebrow">LOCAL PICKS, MADE SIMPLE</p><h1>Discover Madanapalle</h1><p>Find shopping, food, and entertainment in one place.</p><div className="search-box"><input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onSearch()} placeholder="Search places..." /><button onClick={onSearch}>Search</button></div></div>
-    <CategorySlider openCategory={openCategory} />
-    <HomeInfo openCategory={openCategory} />
-  </section>
-}
-
-function CategorySlider({ openCategory }) {
-  const [activeIndex, setActiveIndex] = useState(0)
-  const categoryCards = Object.entries(labels).map(([type, label]) => ({ type, label, count: places[type].length, feature: places[type][0] }))
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setActiveIndex((index) => (index + 1) % categoryCards.length), 3500)
-    return () => window.clearInterval(timer)
-  }, [categoryCards.length])
-
-  return <section className="category-info" aria-label="Category information">
-    <div className="section-heading"><p className="eyebrow">CITY GUIDE AT A GLANCE</p><h2>Explore every corner of Madanapalle</h2></div>
-    <div className="category-slider"><div className="category-track" style={{ transform: `translateX(-${activeIndex * 100}%)` }}>{categoryCards.map(({ type, label, count, feature }) => <article className="category-info-card" key={type}><div><p className="eyebrow">{label.toUpperCase()}</p><h3>{count} local places to discover</h3><p>{feature.info}. Start with {feature.name}, then browse the full {label.toLowerCase()} directory.</p><button onClick={() => openCategory(type)}>Browse {label} <span>↗</span></button></div><img src={feature.img} alt={feature.name} /></article>)}</div></div>
-    <div className="slider-dots">{categoryCards.map(({ type }, index) => <button className={index === activeIndex ? 'active' : ''} key={type} onClick={() => setActiveIndex(index)} aria-label={`Show ${labels[type]} information`} />)}</div>
-  </section>
-}
-
-function HomeInfo({ openCategory }) {
-  return <section className="home-info"><div><p className="eyebrow">MADANAPALLE GUIDE</p><h2>Everything useful, in one place.</h2><p>Explore local shopping, food, and entertainment with simple details to help you plan your next stop.</p></div><div><h3>Quick links</h3>{Object.entries(labels).map(([type, label]) => <button key={type} onClick={() => openCategory(type)}>{label} <span>↗</span></button>)}</div><div><h3>Contact</h3><p>guide@madanapalle.com</p><p>+91 9898233274</p><p>Open local listings and discover your city with ease.</p></div></section>
-}
-
-function Category({ type, openDetails }) { return <section className="page-section"><div className="section-heading centered"><p className="eyebrow">MADANAPALLE DIRECTORY</p><h1>{labels[type]}</h1></div><div className="cards">{places[type].map((place) => <PlaceCard key={place.name} place={{ ...place, type }} openDetails={openDetails} />)}</div></section> }
-function PlaceCard({ place, openDetails }) { return <article className="place-card"><img src={place.img} alt={place.name} /><div className="card-content"><span className="rating">★ {place.rating}</span><h2>{place.name}</h2><p>{place.info}</p><button onClick={() => openDetails(place)}>View details <span>↗</span></button></div></article> }
-function Details({ place, goBack }) { return <section className="details page-section"><button className="back-button" onClick={goBack}>← Back to list</button><div className="details-layout"><img src={place.img} alt={place.name} /><div><p className="eyebrow">PLACE DETAILS</p><h1>{place.name}</h1><p className="details-intro">{place.info}</p><dl><div><dt>Rating</dt><dd>★ {place.rating}</dd></div><div><dt>Address</dt><dd>{place.address}</dd></div><div><dt>Timings</dt><dd>{place.timings}</dd></div><div><dt>Contact</dt><dd>{place.contact}</dd></div><div><dt>Reviews</dt><dd>{place.reviews}</dd></div></dl><a className="direction-button" href={place.map} target="_blank" rel="noreferrer">Get directions ↗</a></div></div></section> }
-
-export default App

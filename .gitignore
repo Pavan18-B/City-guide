@@ -1,2 +1,8 @@
 cityguid-react/node_modules/
 cityguid-react/dist/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+.DS_Store
