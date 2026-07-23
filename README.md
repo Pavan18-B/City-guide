@@ -71,7 +71,7 @@ python manage.py runserver 8000
 ```
 - **API Base URL**: `http://127.0.0.1:8000/api/`
 - **Health Check**: `http://127.0.0.1:8000/api/health/`
-- **Django Admin Panel**: `http://127.0.0.1:8000/admin/` (Login: `admin` / `admin123`)
+- **Django Admin Panel**: `http://127.0.0.1:8000/admin/` (Login: `pavankumar` / `pavankumar`)
 
 ---
 
